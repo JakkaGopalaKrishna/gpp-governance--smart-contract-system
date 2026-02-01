@@ -1,0 +1,30 @@
+version: "3.8"
+
+services:
+  hardhat-node:
+    image: node:18-alpine
+    container_name: hardhat-node
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: >
+      sh -c "npm install &&
+             npx hardhat node"
+    ports:
+      - "8545:8545"
+
+  dao:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: dao-governance
+    depends_on:
+      - hardhat-node
+    environment:
+      - RPC_URL=http://hardhat-node:8545
+      - PRIVATE_KEY=0x0000000000000000000000000000000000000000000000000000000000000000
+    volumes:
+      - .:/app
+    command: >
+      sh -c "npx hardhat test &&
+             npx hardhat run scripts/deploy.js --network hardhat"
